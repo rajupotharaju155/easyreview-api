@@ -38,8 +38,8 @@ if [[ -z "${CLOUD_RUN_SERVICE:-}" ]]; then
 fi
 
 instance="${CLOUD_SQL_INSTANCE##*:}"
-if [[ "${instance}" != "easyreview-staging" ]]; then
-  echo "Refusing to change '${instance}'. This command is only for easyreview-staging."
+if [[ "${instance}" != "easyreview-staging-v2" ]]; then
+  echo "Refusing to change '${instance}'. This command is only for easyreview-staging-v2."
   exit 1
 fi
 
