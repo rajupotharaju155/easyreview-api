@@ -271,3 +271,59 @@ export function adminOrderReceivedEmailHtml(
     </table>
   `);
 }
+
+export type ContactMessageEmailDetails = {
+  name: string;
+  email: string;
+  phone: string;
+  submittedFrom: string;
+  message: string;
+  submittedAtIst: string;
+};
+
+export function adminContactMessageReceivedEmailHtml(
+  details: ContactMessageEmailDetails,
+): string {
+  const name = escapeHtml(details.name);
+  const email = escapeHtml(details.email);
+  const phone = escapeHtml(details.phone);
+  const submittedFrom = escapeHtml(details.submittedFrom);
+  const message = escapeHtml(details.message).replaceAll('\n', '<br>');
+  const submittedAtIst = escapeHtml(details.submittedAtIst);
+
+  return emailShell(`
+    <h2 style="margin: 0 0 12px; font-size: 20px;">New contact form message</h2>
+    <p style="margin: 0 0 16px; line-height: 1.5;">
+      <strong>${name}</strong> sent a message from the Contact Us page.
+    </p>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; margin: 0 0 16px; font-size: 14px; line-height: 1.5;">
+      <tr>
+        <td style="padding: 6px 0; color: #64748b; width: 120px; vertical-align: top;">Name</td>
+        <td style="padding: 6px 0; font-weight: 600;">${name}</td>
+      </tr>
+      <tr>
+        <td style="padding: 6px 0; color: #64748b; vertical-align: top;">Email</td>
+        <td style="padding: 6px 0; font-weight: 600;"><a href="mailto:${email}" style="color: #6b2fd5;">${email}</a></td>
+      </tr>
+      <tr>
+        <td style="padding: 6px 0; color: #64748b; vertical-align: top;">Phone</td>
+        <td style="padding: 6px 0; font-weight: 600;">${phone}</td>
+      </tr>
+      <tr>
+        <td style="padding: 6px 0; color: #64748b; vertical-align: top;">Submitted at</td>
+        <td style="padding: 6px 0; font-weight: 600;">${submittedAtIst}</td>
+      </tr>
+      <tr>
+        <td style="padding: 6px 0; color: #64748b; vertical-align: top;">Submitted from</td>
+        <td style="padding: 6px 0; font-weight: 600;">${submittedFrom}</td>
+      </tr>
+    </table>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; margin: 0; border: 1px solid #e2e8f0; border-radius: 16px; background: #ffffff;">
+      <tr>
+        <td align="left" style="padding: 20px; text-align: left;">
+          <p style="margin: 0; font-size: 14px; line-height: 1.625; color: #475569; text-align: left; word-break: break-word;">${message}</p>
+        </td>
+      </tr>
+    </table>
+  `);
+}

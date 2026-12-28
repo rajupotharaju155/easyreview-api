@@ -6,11 +6,13 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { LoggerService } from '../common/services/logger.service';
 import {
+  adminContactMessageReceivedEmailHtml,
   adminOrderReceivedEmailHtml,
   orderConfirmationEmailHtml,
   privateFeedbackReceivedEmailHtml,
   verificationOtpEmailHtml,
   welcomeEmailHtml,
+  type ContactMessageEmailDetails,
   type OrderConfirmationEmailDetails,
   type PrivateFeedbackEmailDetails,
 } from './templates/email.templates';
@@ -27,6 +29,7 @@ type BrevoSendPayload = {
   toName?: string;
   subject: string;
   htmlContent: string;
+  replyTo?: { email: string; name?: string };
 };
 
 @Injectable()
@@ -77,6 +80,17 @@ export class EmailService {
     });
   }
 
+  async sendAdminContactMessageReceived(
+    details: ContactMessageEmailDetails,
+  ): Promise<void> {
+    await this.sendEmail({
+      toEmail: ADMIN_ORDER_NOTIFY_EMAIL,
+      subject: `New contact message · ${details.name}`,
+      htmlContent: adminContactMessageReceivedEmailHtml(details),
+      replyTo: { email: details.email, name: details.name },
+    });
+  }
+
   async sendPrivateFeedbackReceived(
     email: string,
     details: PrivateFeedbackEmailDetails,
@@ -115,6 +129,7 @@ export class EmailService {
         ],
         subject: payload.subject,
         htmlContent: payload.htmlContent,
+        ...(payload.replyTo ? { replyTo: payload.replyTo } : {}),
       }),
     });
 
