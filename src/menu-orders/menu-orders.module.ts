@@ -12,6 +12,7 @@ import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
 import { MenuOrderItem } from './entities/menu-order-item.entity';
 import { MenuOrderSequence } from './entities/menu-order-sequence.entity';
 import { MenuOrder } from './entities/menu-order.entity';
+import { MenuOrderAnalyticsService } from './menu-order-analytics.service';
 import { MenuOrderPlacementService } from './menu-order-placement.service';
 import { MenuOrdersController } from './menu-orders.controller';
 import { MenuOrdersService } from './menu-orders.service';
@@ -36,6 +37,10 @@ import { PublicMenuOrdersController } from './public-menu-orders.controller';
     PushNotificationsModule,
   ],
   controllers: [MenuOrdersController, PublicMenuOrdersController],
-  providers: [MenuOrdersService, MenuOrderPlacementService],
+  providers: [
+    MenuOrdersService,
+    MenuOrderPlacementService,
+    MenuOrderAnalyticsService,
+  ],
 })
 export class MenuOrdersModule {}
