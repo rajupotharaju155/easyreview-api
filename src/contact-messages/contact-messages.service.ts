@@ -1,16 +1,21 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PaginatedResponseDto } from '../common/dto/paginated-response.dto';
+import { EmailService } from '../email/email.service';
+import { formatDateTimeIst } from '../subscriptions/utils/ist-date.util';
 import { CreateContactMessageDto } from './dto/create-contact-message.dto';
 import { HqContactMessagesQueryDto } from './dto/hq-contact-messages-query.dto';
 import { ContactMessage } from './entities/contact-message.entity';
 
 @Injectable()
 export class ContactMessagesService {
+  private readonly logger = new Logger(ContactMessagesService.name);
+
   constructor(
     @InjectRepository(ContactMessage)
     private readonly contactMessageRepository: Repository<ContactMessage>,
+    private readonly emailService: EmailService,
   ) {}
 
   async create(
@@ -26,7 +31,31 @@ export class ContactMessagesService {
       submittedFrom: dto.submittedFrom,
       userId: userId ?? null,
     });
-    return this.contactMessageRepository.save(contactMessage);
+    const saved = await this.contactMessageRepository.save(contactMessage);
+    this.notifyAdmin(saved);
+    return saved;
+  }
+
+  /**
+   * Sends the admin email without awaiting it, so the submit response
+   * returns as soon as the message row is saved.
+   */
+  private notifyAdmin(contactMessage: ContactMessage): void {
+    void this.emailService
+      .sendAdminContactMessageReceived({
+        name: contactMessage.name,
+        email: contactMessage.email,
+        phone: `${contactMessage.countryCode} ${contactMessage.phone}`.trim(),
+        submittedFrom: contactMessage.submittedFrom,
+        message: contactMessage.message,
+        submittedAtIst: formatDateTimeIst(contactMessage.createdAt),
+      })
+      .catch((error: unknown) => {
+        const message = error instanceof Error ? error.message : String(error);
+        this.logger.error(
+          `Failed to send contact message email for ${contactMessage.id}: ${message}`,
+        );
+      });
   }
 
   async findAllForHq(
