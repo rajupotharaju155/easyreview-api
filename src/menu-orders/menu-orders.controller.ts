@@ -1,12 +1,17 @@
 import { Body, Controller, Get, Param, Patch, Query } from '@nestjs/common';
+import { MenuOrderAnalyticsQueryDto } from './dto/menu-order-analytics-query.dto';
 import { MenuOrdersQueryDto } from './dto/menu-orders-query.dto';
 import { UpdateMenuOrderSettingsDto } from './dto/update-menu-order-settings.dto';
 import { UpdateMenuOrderStatusDto } from './dto/update-menu-order-status.dto';
+import { MenuOrderAnalyticsService } from './menu-order-analytics.service';
 import { MenuOrdersService } from './menu-orders.service';
 
 @Controller('locations/:locationId/menu-orders')
 export class MenuOrdersController {
-  constructor(private readonly menuOrdersService: MenuOrdersService) {}
+  constructor(
+    private readonly menuOrdersService: MenuOrdersService,
+    private readonly analyticsService: MenuOrderAnalyticsService,
+  ) {}
 
   @Get()
   list(
@@ -19,6 +24,14 @@ export class MenuOrdersController {
   @Get('summary')
   summary(@Param('locationId') locationId: string) {
     return this.menuOrdersService.summary(locationId);
+  }
+
+  @Get('analytics')
+  analytics(
+    @Param('locationId') locationId: string,
+    @Query() query: MenuOrderAnalyticsQueryDto,
+  ) {
+    return this.analyticsService.getAnalytics(locationId, query);
   }
 
   @Get('settings')
