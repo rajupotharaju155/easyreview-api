@@ -53,8 +53,8 @@ export type MenuOrderDto = {
   items?: MenuOrderItemDto[];
 };
 
-/** What the dashboard polls to notice new orders cheaply. */
-export type MenuOrderPulseDto = {
+/** New-order count for the badge, and the latest order to catch up on missed alerts. */
+export type MenuOrderSummaryDto = {
   latestOrderId: string | null;
   newCount: number;
 };
@@ -100,13 +100,18 @@ export class MenuOrdersService {
         ...(date ? { orderDate: date } : {}),
       },
       relations: { items: true },
-      order: { createdAt: 'DESC', items: { sortOrder: 'ASC' } },
+      // Ordering by a joined column with skip/take makes TypeORM page over
+      // (order, item) rows instead of orders, so items are sorted below.
+      order: { createdAt: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,
     });
 
     return new PaginatedResponseDto(
-      orders.map((order) => this.toDto(order)),
+      orders.map((order) => {
+        order.items?.sort((a, b) => a.sortOrder - b.sortOrder);
+        return this.toDto(order);
+      }),
       total,
       page,
       limit,
@@ -135,7 +140,7 @@ export class MenuOrdersService {
     return this.toDto(await this.requireOrder(locationId, orderId));
   }
 
-  async pulse(locationId: string): Promise<MenuOrderPulseDto> {
+  async summary(locationId: string): Promise<MenuOrderSummaryDto> {
     await this.locationAccess.requireOwned(locationId);
     const [latest, newCount] = await Promise.all([
       this.orderRepository.findOne({
