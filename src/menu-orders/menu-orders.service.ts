@@ -100,13 +100,18 @@ export class MenuOrdersService {
         ...(date ? { orderDate: date } : {}),
       },
       relations: { items: true },
-      order: { createdAt: 'DESC', items: { sortOrder: 'ASC' } },
+      // Ordering by a joined column with skip/take makes TypeORM page over
+      // (order, item) rows instead of orders, so items are sorted below.
+      order: { createdAt: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,
     });
 
     return new PaginatedResponseDto(
-      orders.map((order) => this.toDto(order)),
+      orders.map((order) => {
+        order.items?.sort((a, b) => a.sortOrder - b.sortOrder);
+        return this.toDto(order);
+      }),
       total,
       page,
       limit,
