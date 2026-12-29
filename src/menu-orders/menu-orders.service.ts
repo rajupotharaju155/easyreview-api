@@ -18,6 +18,7 @@ import {
   canMoveMenuOrderStatus,
   MenuOrderStatus,
 } from './enums/menu-order-status.enum';
+import { MenuOrderSource } from './enums/menu-order-source.enum';
 import { MenuOrderType } from './enums/menu-order-type.enum';
 
 export type MenuOrderItemDto = {
@@ -39,10 +40,12 @@ export type MenuOrderDto = {
   orderDate: string;
   orderNumber: number;
   customerId: string | null;
-  customerName: string;
-  customerCountryCode: string;
-  customerPhone: string;
+  /** Null on orders the owner recorded by hand. */
+  customerName: string | null;
+  customerCountryCode: string | null;
+  customerPhone: string | null;
   orderType: MenuOrderType;
+  source: MenuOrderSource;
   spotNumber: string | null;
   note: string | null;
   status: MenuOrderStatus;
@@ -53,7 +56,7 @@ export type MenuOrderDto = {
   items?: MenuOrderItemDto[];
 };
 
-/** New-order count for the badge, and the latest order to catch up on missed alerts. */
+/** New-order count for the badge, and the latest guest order to catch up on missed alerts. */
 export type MenuOrderSummaryDto = {
   latestOrderId: string | null;
   newCount: number;
@@ -143,8 +146,9 @@ export class MenuOrdersService {
   async summary(locationId: string): Promise<MenuOrderSummaryDto> {
     await this.locationAccess.requireOwned(locationId);
     const [latest, newCount] = await Promise.all([
+      // Guest orders only: the owner's own orders shouldn't set off an alert.
       this.orderRepository.findOne({
-        where: { locationId },
+        where: { locationId, source: MenuOrderSource.MENU },
         select: ['id'],
         order: { createdAt: 'DESC' },
       }),
@@ -224,6 +228,7 @@ export class MenuOrdersService {
       customerCountryCode: order.customerCountryCode,
       customerPhone: order.customerPhone,
       orderType: order.orderType,
+      source: order.source,
       spotNumber: order.spotNumber,
       note: order.note,
       status: order.status,

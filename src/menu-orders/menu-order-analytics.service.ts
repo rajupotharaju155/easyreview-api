@@ -6,6 +6,7 @@ import { LocationAccessService } from '../locations/location-access.service';
 import { MenuItem } from '../menu/entities/menu-item.entity';
 import { MenuOrderAnalyticsQueryDto } from './dto/menu-order-analytics-query.dto';
 import { MenuOrder } from './entities/menu-order.entity';
+import { MenuOrderSource } from './enums/menu-order-source.enum';
 import { MenuOrderStatus } from './enums/menu-order-status.enum';
 import { MenuOrderType } from './enums/menu-order-type.enum';
 import {
@@ -215,7 +216,11 @@ export class MenuOrderAnalyticsService {
       .sort((a, b) => b.sales - a.sales);
   }
 
-  /** Completed orders per weekday and hour, in the business's time zone. */
+  /**
+   * Completed guest orders per weekday and hour, in the business's time zone.
+   * Orders the owner recorded by hand are left out: their time is when they
+   * were entered, not when the sale happened.
+   */
   private async busyHours(
     scope: AnalyticsScope,
   ): Promise<MenuAnalyticsBusyHour[]> {
@@ -230,6 +235,7 @@ export class MenuOrderAnalyticsService {
           'hour',
         )
         .addSelect('COUNT(*)', 'orders')
+        .andWhere('o.source = :source', { source: MenuOrderSource.MENU })
         .setParameter('timeZone', scope.timeZone)
         .groupBy('"weekday"')
         .addGroupBy('"hour"')

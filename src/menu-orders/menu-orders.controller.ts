@@ -1,9 +1,19 @@
-import { Body, Controller, Get, Param, Patch, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { CreateManualMenuOrderDto } from './dto/create-menu-order.dto';
 import { MenuOrderAnalyticsQueryDto } from './dto/menu-order-analytics-query.dto';
 import { MenuOrdersQueryDto } from './dto/menu-orders-query.dto';
 import { UpdateMenuOrderSettingsDto } from './dto/update-menu-order-settings.dto';
 import { UpdateMenuOrderStatusDto } from './dto/update-menu-order-status.dto';
 import { MenuOrderAnalyticsService } from './menu-order-analytics.service';
+import { MenuOrderPlacementService } from './menu-order-placement.service';
 import { MenuOrdersService } from './menu-orders.service';
 
 @Controller('locations/:locationId/menu-orders')
@@ -11,6 +21,7 @@ export class MenuOrdersController {
   constructor(
     private readonly menuOrdersService: MenuOrdersService,
     private readonly analyticsService: MenuOrderAnalyticsService,
+    private readonly placementService: MenuOrderPlacementService,
   ) {}
 
   @Get()
@@ -19,6 +30,15 @@ export class MenuOrdersController {
     @Query() query: MenuOrdersQueryDto,
   ) {
     return this.menuOrdersService.list(locationId, query);
+  }
+
+  /** Records an order taken offline; completed unless another status is given. */
+  @Post()
+  create(
+    @Param('locationId') locationId: string,
+    @Body() dto: CreateManualMenuOrderDto,
+  ) {
+    return this.placementService.placeManual(locationId, dto);
   }
 
   @Get('summary')
