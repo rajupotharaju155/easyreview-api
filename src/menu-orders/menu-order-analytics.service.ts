@@ -6,6 +6,7 @@ import { LocationAccessService } from '../locations/location-access.service';
 import { MenuItem } from '../menu/entities/menu-item.entity';
 import { MenuOrderAnalyticsQueryDto } from './dto/menu-order-analytics-query.dto';
 import { MenuOrder } from './entities/menu-order.entity';
+import { MenuOrderSource } from './enums/menu-order-source.enum';
 import { MenuOrderStatus } from './enums/menu-order-status.enum';
 import { MenuOrderType } from './enums/menu-order-type.enum';
 import {
@@ -82,19 +83,32 @@ export class MenuOrderAnalyticsService {
       from: selected.from,
       to: selected.to,
     };
-    const [dailyRows, itemRows, orderTypes, busyHours, unsoldItems] =
-      await Promise.all([
-        this.dailyRows({ ...scope, from: windows[windows.length - 1].from }),
-        this.itemRows(scope),
-        this.orderTypes(scope),
-        this.busyHours(scope),
-        this.unsoldItems(scope),
-      ]);
+    const [
+      dailyRows,
+      [todayRow],
+      itemRows,
+      orderTypes,
+      busyHours,
+      unsoldItems,
+    ] = await Promise.all([
+      this.dailyRows({ ...scope, from: windows[windows.length - 1].from }),
+      this.dailyRows({ ...scope, from: today, to: today }),
+      this.itemRows(scope),
+      this.orderTypes(scope),
+      this.busyHours(scope),
+      this.unsoldItems(scope),
+    ]);
 
     return {
       month,
       currency,
       timezone: timeZone,
+      today: {
+        date: today,
+        sales: todayRow?.sales ?? 0,
+        orders: todayRow?.orders ?? 0,
+        cancelledOrders: todayRow?.cancelled ?? 0,
+      },
       isMonthToDate: selected.to === today,
       months: windows.map((window) => this.toMonth(window, dailyRows)),
       topItemsByRevenue: topItems(
@@ -202,7 +216,11 @@ export class MenuOrderAnalyticsService {
       .sort((a, b) => b.sales - a.sales);
   }
 
-  /** Completed orders per weekday and hour, in the business's time zone. */
+  /**
+   * Completed guest orders per weekday and hour, in the business's time zone.
+   * Orders the owner recorded by hand are left out: their time is when they
+   * were entered, not when the sale happened.
+   */
   private async busyHours(
     scope: AnalyticsScope,
   ): Promise<MenuAnalyticsBusyHour[]> {
@@ -217,6 +235,7 @@ export class MenuOrderAnalyticsService {
           'hour',
         )
         .addSelect('COUNT(*)', 'orders')
+        .andWhere('o.source = :source', { source: MenuOrderSource.MENU })
         .setParameter('timeZone', scope.timeZone)
         .groupBy('"weekday"')
         .addGroupBy('"hour"')

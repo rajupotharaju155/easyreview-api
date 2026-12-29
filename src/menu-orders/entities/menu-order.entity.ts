@@ -14,6 +14,7 @@ import { decimalTransformer } from '../../common/utils/decimal.transformer';
 import { generateId, ID_LENGTH } from '../../common/utils/id';
 import { Customer } from '../../contacts/entities/customer.entity';
 import { Location } from '../../locations/entities/location.entity';
+import { MenuOrderSource } from '../enums/menu-order-source.enum';
 import { MenuOrderStatus } from '../enums/menu-order-status.enum';
 import { MenuOrderType } from '../enums/menu-order-type.enum';
 import { MenuOrderItem } from './menu-order-item.entity';
@@ -63,16 +64,32 @@ export class MenuOrder {
   @JoinColumn({ name: 'customerId' })
   customer: Customer | null;
 
-  @Column({ type: 'varchar', length: MENU_ORDER_CUSTOMER_NAME_MAX_LENGTH })
-  customerName: string;
+  /** Null on orders the owner recorded by hand. */
+  @Column({
+    type: 'varchar',
+    length: MENU_ORDER_CUSTOMER_NAME_MAX_LENGTH,
+    nullable: true,
+  })
+  customerName: string | null;
 
   /** e.g. "+91" */
-  @Column({ type: 'varchar', length: MENU_ORDER_COUNTRY_CODE_MAX_LENGTH })
-  customerCountryCode: string;
+  @Column({
+    type: 'varchar',
+    length: MENU_ORDER_COUNTRY_CODE_MAX_LENGTH,
+    nullable: true,
+  })
+  customerCountryCode: string | null;
 
   /** Digits only, without the country code. */
-  @Column({ type: 'varchar', length: MENU_ORDER_PHONE_MAX_LENGTH })
-  customerPhone: string;
+  @Column({
+    type: 'varchar',
+    length: MENU_ORDER_PHONE_MAX_LENGTH,
+    nullable: true,
+  })
+  customerPhone: string | null;
+
+  @Column({ type: 'varchar', length: 16, default: MenuOrderSource.MENU })
+  source: MenuOrderSource;
 
   @Column({ type: 'varchar', length: 16 })
   orderType: MenuOrderType;

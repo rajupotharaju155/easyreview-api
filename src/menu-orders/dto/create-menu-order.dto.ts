@@ -4,6 +4,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -18,6 +19,7 @@ import {
   emptyToNull,
   emptyToUndefined,
 } from '../../common/utils/dto-transforms';
+import { MenuOrderStatus } from '../enums/menu-order-status.enum';
 import { MenuOrderType } from '../enums/menu-order-type.enum';
 import {
   MENU_ORDER_CUSTOMER_NAME_MAX_LENGTH,
@@ -62,21 +64,8 @@ export class CreateMenuOrderLineDto {
   quantity: number;
 }
 
-export class CreateMenuOrderDto {
-  @Transform(emptyToUndefined)
-  @IsString()
-  @MinLength(1)
-  @MaxLength(MENU_ORDER_CUSTOMER_NAME_MAX_LENGTH)
-  customerName: string;
-
-  @Transform(emptyToUndefined)
-  @Matches(DIAL_CODE_PATTERN, { message: 'country code is not valid' })
-  customerCountryCode: string;
-
-  @Transform(digitsOnly)
-  @Matches(NATIONAL_PHONE_PATTERN, { message: 'phone number is not valid' })
-  customerPhone: string;
-
+/** What's ordered and how it's served; shared by guest and owner orders. */
+export class MenuOrderCartDto {
   @IsEnum(MenuOrderType)
   orderType: MenuOrderType;
 
@@ -98,4 +87,42 @@ export class CreateMenuOrderDto {
   @ValidateNested({ each: true })
   @Type(() => CreateMenuOrderLineDto)
   items: CreateMenuOrderLineDto[];
+}
+
+/** A guest's order from the public menu. */
+export class CreateMenuOrderDto extends MenuOrderCartDto {
+  @Transform(emptyToUndefined)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(MENU_ORDER_CUSTOMER_NAME_MAX_LENGTH)
+  customerName: string;
+
+  @Transform(emptyToUndefined)
+  @Matches(DIAL_CODE_PATTERN, { message: 'country code is not valid' })
+  customerCountryCode: string;
+
+  @Transform(digitsOnly)
+  @Matches(NATIONAL_PHONE_PATTERN, { message: 'phone number is not valid' })
+  customerPhone: string;
+}
+
+/** Statuses an owner can record an order in; not cancelled. */
+const MANUAL_MENU_ORDER_STATUSES = [
+  MenuOrderStatus.NEW,
+  MenuOrderStatus.ACCEPTED,
+  MenuOrderStatus.READY,
+  MenuOrderStatus.COMPLETED,
+];
+
+/** An order the owner records by hand, e.g. a sale made offline. */
+export class CreateManualMenuOrderDto extends MenuOrderCartDto {
+  /** Defaults to completed. */
+  @IsOptional()
+  @IsIn(MANUAL_MENU_ORDER_STATUSES)
+  status?: MenuOrderStatus;
+
+  /** YYYY-MM-DD in the business's time zone. Defaults to today. */
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'orderDate must be YYYY-MM-DD' })
+  orderDate?: string;
 }
