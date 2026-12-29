@@ -71,10 +71,20 @@ export type MenuAnalyticsUnsoldItem = {
  * Completed orders only. The selected month is compared with the whole
  * months before it; when it's the current month it runs to today.
  */
+/** Today's figures in the business's time zone, whatever month is selected. */
+export type MenuAnalyticsToday = {
+  /** YYYY-MM-DD */
+  date: string;
+  sales: number;
+  orders: number;
+  cancelledOrders: number;
+};
+
 export type MenuOrderAnalyticsDto = {
   month: string;
   currency: string;
   timezone: string;
+  today: MenuAnalyticsToday;
   isMonthToDate: boolean;
   /** Selected month first, then the months before it. */
   months: MenuAnalyticsMonth[];

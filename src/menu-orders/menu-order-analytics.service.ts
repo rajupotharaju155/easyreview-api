@@ -82,19 +82,32 @@ export class MenuOrderAnalyticsService {
       from: selected.from,
       to: selected.to,
     };
-    const [dailyRows, itemRows, orderTypes, busyHours, unsoldItems] =
-      await Promise.all([
-        this.dailyRows({ ...scope, from: windows[windows.length - 1].from }),
-        this.itemRows(scope),
-        this.orderTypes(scope),
-        this.busyHours(scope),
-        this.unsoldItems(scope),
-      ]);
+    const [
+      dailyRows,
+      [todayRow],
+      itemRows,
+      orderTypes,
+      busyHours,
+      unsoldItems,
+    ] = await Promise.all([
+      this.dailyRows({ ...scope, from: windows[windows.length - 1].from }),
+      this.dailyRows({ ...scope, from: today, to: today }),
+      this.itemRows(scope),
+      this.orderTypes(scope),
+      this.busyHours(scope),
+      this.unsoldItems(scope),
+    ]);
 
     return {
       month,
       currency,
       timezone: timeZone,
+      today: {
+        date: today,
+        sales: todayRow?.sales ?? 0,
+        orders: todayRow?.orders ?? 0,
+        cancelledOrders: todayRow?.cancelled ?? 0,
+      },
       isMonthToDate: selected.to === today,
       months: windows.map((window) => this.toMonth(window, dailyRows)),
       topItemsByRevenue: topItems(
